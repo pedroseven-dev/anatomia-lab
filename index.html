@@ -7,12 +7,92 @@ const Q=[{"id":0,"g":"Crânio","img":0,"q":"Qual sutura une os dois ossos pariet
 function esc(t){return String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function celebrate(n){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;for(let i=0;i<n;i++){let el=document.createElement('span');el.className='confetti';el.textContent=['✦','●','◆'][i%3];el.style.left=Math.random()*100+'vw';el.style.color=['#eea0a8','#80d6a4','#e9dfc9'][i%3];el.style.animationDelay=Math.random()*.4+'s';document.body.append(el);setTimeout(()=>el.remove(),2200)}}
 function dashboard(){let xp=stats.history.reduce((a,r)=>a+r.score,0), h=stats.history.slice(-10);return `<div class="card"><div class="row"><h2>Minha evolução</h2><button onclick="profiles()">Trocar perfil</button></div><div class="grid"><div class="stat"><strong>${xp}</strong>XP acumulado</div><div class="stat"><strong>${1+Math.floor(xp/200)}</strong>Nível</div></div><h3>Últimas rodadas</h3>${h.length?`<div class="history">${h.map(r=>`<div style="height:${Math.max(2,r.score)}%" title="${esc(new Date(r.date).toLocaleString('pt-BR'))}">${r.score}%</div>`).join('')}</div><p class="muted">${h.map(r=>esc(new Date(r.date).toLocaleDateString('pt-BR'))+' — '+r.score+'%').reverse().join('<br>')}</p>`:'<p class="muted">Complete uma rodada para ver seu gráfico.</p>'}<h3>Conquistas</h3><div class="grid">${[['Primeira rodada',stats.runs>=1],['Persistência',stats.runs>=5],['Especialista',stats.best>=80],['Nota máxima',stats.best===100]].map(([n,b])=>`<div class="medal ${b?'':'lock'}">${b?'🏆':'🔒'} ${n}</div>`).join('')}</div></div>`}
-function profiles(){app.innerHTML=`<div class="row"><h1>Meu perfil</h1><button onclick="home()">Voltar</button></div><div class="card"><h2>Perfis neste dispositivo</h2><p class="muted">Perfis locais não têm senha nem sincronização entre dispositivos.</p>${profilesList.filter(p=>!p.id.startsWith('online:')).map(p=>`<button style="margin:5px" onclick="chooseProfile('${p.id}')">${esc(p.name)} ${p.id===active?'✓':''}</button>`).join('')}<form onsubmit="event.preventDefault();newProfile()"><label>Nome do estudante <input id="profileName" required maxlength="40" placeholder="Seu nome"></label><button class="primary">Criar perfil local</button></form></div><div class="card"><h2>Conta online</h2>${client?`<p>${onlineUser?'Conectado como '+esc(onlineDisplayName(onlineUser)||'Conta online'):'Entre para sincronizar seus resultados.'}</p>${onlineUser?`<form onsubmit="event.preventDefault();saveOnlineName()"><label class="name-field">Nome de exibição <input id="onlineName" required minlength="2" maxlength="40" value="${esc(onlineDisplayName(onlineUser))}" placeholder="Seu nome ou apelido" autocomplete="nickname"></label><p class="muted">O nome escolhido ficará visível para estudantes conectados no ranking. Não use seu e-mail.</p><button class="primary" id="saveNameButton">Salvar nome</button></form><div style="margin-top:14px"><button onclick="useOnline(onlineUser)">Usar perfil online</button> <button onclick="logout()">Sair da conta</button> <button onclick="ranking()">Ranking geral</button></div>`:`<form onsubmit="event.preventDefault();auth(false)"><label class="name-field">Nome de exibição (para cadastro) <input id="signupName" minlength="2" maxlength="40" placeholder="Seu nome ou apelido" autocomplete="nickname"></label><label>E-mail <input id="email" type="email" required autocomplete="email"></label><label>Senha <input id="password" type="password" minlength="8" required autocomplete="current-password"></label><button class="primary">Entrar</button> <button type="button" onclick="auth(true)">Cadastrar</button></form>`}`:'<p class="muted">${esc(onlineStatus)}</p>'}<p class="muted">As rodadas online são armazenadas no servidor. O ranking mostra o nome de exibição que você escolher, melhor pontuação e quantidade de rodadas. Sem nome, será usado um identificador anônimo. Seu e-mail não é exibido. Perfis locais continuam separados.</p><p id="authStatus" role="status"></p></div>`}
+function profiles(){app.innerHTML=`<div class="row"><h1>Meu perfil</h1><button onclick="home()">Voltar</button></div><div class="card"><h2>Perfis neste dispositivo</h2><p class="muted">Perfis locais não têm senha nem sincronização entre dispositivos.</p>${profilesList.filter(p=>!p.id.startsWith('online:')).map(p=>`<button style="margin:5px" onclick="chooseProfile('${p.id}')">${esc(p.name)} ${p.id===active?'✓':''}</button>`).join('')}<form onsubmit="event.preventDefault();newProfile()"><label>Nome do estudante <input id="profileName" required maxlength="40" placeholder="Seu nome"></label><button class="primary">Criar perfil local</button></form></div><div class="card"><h2>Conta online</h2>${client?`<p>${onlineUser?'Conectado como '+esc(onlineDisplayName(onlineUser)||'Conta online'):'Entre para sincronizar seus resultados.'}</p>${onlineUser?`<form onsubmit="event.preventDefault();saveOnlineName()"><label class="name-field">Nome de exibição <input id="onlineName" required minlength="2" maxlength="40" value="${esc(onlineDisplayName(onlineUser))}" placeholder="Seu nome ou apelido" autocomplete="nickname"></label><p class="muted">O nome escolhido ficará visível para estudantes conectados no ranking. Não use seu e-mail.</p><button class="primary" id="saveNameButton">Salvar nome</button></form><div style="margin-top:14px"><button onclick="useOnline(onlineUser)">Usar perfil online</button> <button onclick="logout()">Sair da conta</button> <button onclick="ranking()">Ranking geral</button></div>`:`<form onsubmit="event.preventDefault();auth(false)"><label class="name-field">Nome de exibição (para cadastro) <input id="signupName" minlength="2" maxlength="40" placeholder="Seu nome ou apelido" autocomplete="nickname"></label><label>E-mail <input id="email" type="email" required autocomplete="email"></label><label>Senha <input id="password" type="password" minlength="8" required autocomplete="current-password"></label><button class="primary">Entrar</button> <button type="button" onclick="auth(true)">Cadastrar</button> <button type="button" onclick="requestPasswordForm()">Esqueci minha senha</button></form>`}`:'<p class="muted">${esc(onlineStatus)}</p>'}<p class="muted">As rodadas online são armazenadas no servidor. O ranking mostra o nome de exibição que você escolher, melhor pontuação e quantidade de rodadas. Sem nome, será usado um identificador anônimo. Seu e-mail não é exibido. Perfis locais continuam separados.</p><p id="authStatus" role="status"></p></div>`}
+let recoveryUserId = null;
+
+function requestPasswordForm() {
+  const email = document.querySelector('#email')?.value || '';
+  app.innerHTML = `<div class="card"><h1>Redefinir senha</h1>
+    <form onsubmit="event.preventDefault();sendRecovery(this)">
+      <label>E-mail da conta <input name="email" type="email" required autocomplete="email"></label>
+      <button class="primary">Enviar link de recuperação</button>
+    </form><p role="status"></p><button onclick="profiles()">Voltar ao perfil</button></div>`;
+  app.querySelector('input').value = email;
+}
+
+async function sendRecovery(form) {
+  const button = form.querySelector('button');
+  const status = form.parentElement.querySelector('[role="status"]');
+  button.disabled = true;
+  status.textContent = 'Solicitando o link…';
+  try {
+    const { error } = await client.auth.resetPasswordForEmail(form.elements.email.value.trim(), { redirectTo: SITE_URL });
+    if (error) throw error;
+    status.textContent = 'Se houver uma conta para esse e-mail, você receberá um link. Confira também a pasta de spam.';
+  } catch (error) {
+    status.textContent = error.status === 429 ? 'Muitas solicitações. Aguarde alguns minutos antes de tentar novamente.' : 'Não foi possível solicitar o link. Tente novamente em alguns minutos.';
+  } finally { button.disabled = false; }
+}
+
+function newPasswordForm(user) {
+  recoveryUserId = user.id;
+  app.innerHTML = `<div class="card"><h1>Escolha uma nova senha</h1>
+    <p>Conta: ${esc(user.email || '')}</p>
+    <form onsubmit="event.preventDefault();saveRecoveredPassword(this)">
+      <label>Nova senha <input type="password" name="password" minlength="8" required autocomplete="new-password"></label>
+      <label>Confirme a nova senha <input type="password" name="confirm" minlength="8" required autocomplete="new-password"></label>
+      <button class="primary">Salvar nova senha</button>
+    </form><p role="status"></p></div>`;
+}
+
+async function saveRecoveredPassword(form) {
+  const status = form.parentElement.querySelector('[role="status"]');
+  const password = form.elements.password.value;
+  if (password !== form.elements.confirm.value) {
+    status.textContent = 'As senhas precisam ser iguais.';
+    return;
+  }
+  const button = form.querySelector('button');
+  button.disabled = true;
+  try {
+    const { data } = await client.auth.getSession();
+    if (!recoveryUserId || data.session?.user.id !== recoveryUserId) {
+      recoveryError();
+      return;
+    }
+    const { error } = await client.auth.updateUser({ password });
+    if (error) throw error;
+    recoveryUserId = null;
+    app.innerHTML = '<div class="card"><h1>Senha redefinida</h1><p>Use a nova senha no próximo login.</p><button onclick="location.reload()">Continuar</button></div>';
+  } catch (error) {
+    status.textContent = error.message || 'Não foi possível salvar a senha. Tente novamente.';
+  } finally { button.disabled = false; }
+}
+
+function recoveryError() {
+  recoveryUserId = null;
+  app.innerHTML = '<div class="card"><h1>Link inválido ou expirado</h1><p>Solicite um novo link para redefinir sua senha.</p><button onclick="requestPasswordForm()">Solicitar outro link</button></div>';
+}
 function chooseProfile(id){active=id;save('al-active',id);profileStats();home()}
 function newProfile(){let name=document.querySelector('#profileName').value.trim();if(!name)return;let id='p-'+crypto.randomUUID();profilesList.push({id,name});save('al-profiles',profilesList);chooseProfile(id)}
 const SUPABASE_URL='https://qmeuaxwtwwwzrkbpcmjc.supabase.co', SUPABASE_PUBLIC_KEY='sb_publishable_dKPb8al1YnDNcdtp8a3X4g_8DPqghWj';
 const SITE_URL='https://pedroseven-dev.github.io/anatomia-lab/';
-let client=null,onlineUser=null,onlineStatus='Carregando conexão online…';async function initOnline(){if(!SUPABASE_URL||!SUPABASE_PUBLIC_KEY)return;try{const {createClient}=await import('https://esm.sh/@supabase/supabase-js@2');client=createClient(SUPABASE_URL,SUPABASE_PUBLIC_KEY);const {data}=await client.auth.getSession();if(data.session)await useOnline(data.session.user);else if(active.startsWith('online:'))chooseProfile('guest');else if(document.querySelector('#authStatus'))profiles()}catch(e){onlineStatus='Não foi possível conectar ao serviço de contas. Recarregue a página para tentar novamente.';if(document.querySelector('#authStatus'))profiles();console.warn(e)}}
+let client=null,onlineUser=null,onlineStatus='Carregando conexão online…';async function initOnline(){if(!SUPABASE_URL||!SUPABASE_PUBLIC_KEY)return;try{const {createClient}=await import('https://esm.sh/@supabase/supabase-js@2');const incoming = new URLSearchParams(location.hash.slice(1));
+const recoveryToken = incoming.get('type') === 'recovery' && incoming.get('access_token');
+const linkError = incoming.has('error') || new URLSearchParams(location.search).has('error');
+client=createClient(SUPABASE_URL,SUPABASE_PUBLIC_KEY);
+client.auth.onAuthStateChange((event, session) => {
+  if (event === 'PASSWORD_RECOVERY' && session?.user) newPasswordForm(session.user);
+});
+const {data}=await client.auth.getSession();
+if (recoveryUserId) return;
+if (linkError) { recoveryError(); return; }
+if (incoming.get('type') === 'recovery') {
+  if (recoveryToken && recoveryToken === data.session?.access_token) newPasswordForm(data.session.user);
+  else recoveryError();
+  return;
+}
+if(data.session)await useOnline(data.session.user);else if(active.startsWith('online:'))chooseProfile('guest');else if(document.querySelector('#authStatus'))profiles()}catch(e){onlineStatus='Não foi possível conectar ao serviço de contas. Recarregue a página para tentar novamente.';if(document.querySelector('#authStatus'))profiles();console.warn(e)}}
 function onlineDisplayName(user){let v=user?.user_metadata?.anatomia_display_name;return typeof v==='string'&&validDisplayName(v.trim())?v.trim():''}
 function validDisplayName(v){return v.length>=2&&v.length<=40&&!/[@\x00-\x1f\x7f]/.test(v)}
 function setOnlineProfileName(user){let id='online:'+user.id,p=profilesList.find(p=>p.id===id),name=onlineDisplayName(user)||'Conta online';if(p)p.name=name;else profilesList.push({id,name});save('al-profiles',profilesList);if(active===id)document.querySelector('#profileButton').textContent='Perfil: '+name}
